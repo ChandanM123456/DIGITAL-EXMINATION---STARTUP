@@ -1,0 +1,21 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Homework{% endblock %}
+{% block breadcrumb %}Homework{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><span class="card-title">All Homework Posted</span></div>
+  {% for h in homework %}
+  <div class="hw-card">
+    <div class="hw-title">{{ h.title }}</div>
+    <div class="hw-meta">
+      <span><i class="fas fa-book"></i> {{ h.subject }}</span>
+      <span><i class="fas fa-users"></i> Class {{ h.class }}</span>
+      <span><i class="fas fa-chalkboard-teacher"></i> {{ h.teacher_name }}</span>
+      <span><i class="fas fa-calendar-alt"></i> Due: {{ h.due_date or 'N/A' }}</span>
+      <span><i class="fas fa-clock"></i> {{ h.created_at[:10] }}</span>
+    </div>
+    {% if h.description %}<div class="hw-desc">{{ h.description }}</div>{% endif %}
+  </div>
+  {% else %}<p style="color:#718096;padding:20px 0;">No homework posted yet.</p>{% endfor %}
+</div>
+{% endblock %}

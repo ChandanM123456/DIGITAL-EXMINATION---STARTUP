@@ -1,0 +1,29 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Notices{% endblock %}
+{% block breadcrumb %}Notices{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><span class="card-title">Post a Notice</span></div>
+  <form method="POST" action="/institute/notices">
+    <div class="form-group"><label>Title</label><input type="text" name="title" placeholder="Notice title" required/></div>
+    <div class="form-group"><label>Message</label><textarea name="body" rows="3" placeholder="Notice content..."></textarea></div>
+    <div class="form-group"><label>Target</label>
+      <select name="target"><option value="all">Everyone</option><option value="teachers">Teachers only</option><option value="students">Students only</option></select>
+    </div>
+    <button type="submit" class="btn btn-primary">Post Notice</button>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">All Notices</span></div>
+  {% for n in notices %}
+  <div style="padding:12px 0;border-bottom:1px solid #f0f4f8;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b>{{ n.title }}</b>
+      <span class="badge badge-blue">{{ n.target }}</span>
+    </div>
+    <p style="font-size:.85rem;color:#4a5568;margin-top:6px;">{{ n.body }}</p>
+    <div style="font-size:.75rem;color:#718096;margin-top:4px;">{{ n.created_at[:16] }}</div>
+  </div>
+  {% else %}<p style="color:#718096;">No notices yet.</p>{% endfor %}
+</div>
+{% endblock %}

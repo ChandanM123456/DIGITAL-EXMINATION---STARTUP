@@ -1,0 +1,47 @@
+{% extends "teacher/dashboard.html" %}
+{% block page_title %}Homework Diary{% endblock %}
+{% block breadcrumb %}Homework{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.5fr;gap:20px;">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Post Homework</span></div>
+    <form method="POST" action="/teacher/homework" enctype="multipart/form-data">
+      <div class="form-group"><label>Subject</label><input type="text" name="subject" value="{{ teacher.subject }}" required/></div>
+      <div class="form-group"><label>Class</label>
+        <select name="class" required>
+          {% for cls in classes %}<option value="{{ cls }}">{{ cls }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Title</label><input type="text" name="title" placeholder="Homework title" required/></div>
+      <div class="form-group"><label>Description</label><textarea name="description" rows="3" placeholder="Details..."></textarea></div>
+      <div class="form-group"><label>Due Date</label><input type="date" name="due_date"/></div>
+      <div class="form-group"><label>Attachment (optional)</label><input type="file" name="file"/></div>
+      <button type="submit" class="btn btn-primary btn-full">Post Homework</button>
+    </form>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">My Homework Posts</span></div>
+      {% for h in homework %}
+      <div class="hw-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div class="hw-title">{{ h.title }}</div>
+            <div class="hw-meta">
+              <span><i class="fas fa-book"></i> {{ h.subject }}</span>
+              <span><i class="fas fa-users"></i> Class {{ h.class }}</span>
+              <span><i class="fas fa-calendar-alt"></i> Due: {{ h.due_date or 'N/A' }}</span>
+              <span><i class="fas fa-clock"></i> {{ h.created_at[:10] }}</span>
+            </div>
+            {% if h.description %}<div class="hw-desc">{{ h.description }}</div>{% endif %}
+          </div>
+          <a href="/teacher/homework/delete/{{ h.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete?')"><i class="fas fa-trash"></i></a>
+          <a href="/teacher/homework/{{ h.id }}/submissions" class="btn btn-sm btn-primary"><i class="fas fa-inbox"></i> Submissions</a>
+        </div>
+        {% if h.file_name %}<div style="margin-top:8px;"><a href="/homework/file/{{ h.id }}" class="btn btn-sm btn-outline"><i class="fas fa-download"></i> {{ h.file_name }}</a></div>{% endif %}
+      </div>
+      {% else %}<p style="color:#718096;">No homework posted yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

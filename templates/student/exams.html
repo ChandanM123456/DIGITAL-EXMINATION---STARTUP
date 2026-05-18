@@ -1,0 +1,74 @@
+{% extends "student/dashboard.html" %}
+{% block page_title %}My Exams{% endblock %}
+{% block breadcrumb %}Exams{% endblock %}
+{% block content %}
+
+{% if live_exams %}
+<div class="card" style="border-left:4px solid #e53e3e;margin-bottom:20px;">
+  <div class="card-header">
+    <span class="card-title" style="color:#e53e3e;"><i class="fas fa-circle" style="animation:pulse 1s infinite;"></i> LIVE NOW</span>
+    <span class="badge badge-red">{{ live_exams|length }} Active</span>
+  </div>
+  {% for e in live_exams %}
+  <div class="exam-card" style="border:1.5px solid #feb2b2;background:#fff5f5;">
+    <div class="exam-info">
+      <div class="exam-title" style="color:#9b2c2c;">🔴 {{ e.title }}</div>
+      <div class="exam-meta">
+        <span><i class="fas fa-book"></i> {{ e.subject }}</span>
+        <span><i class="fas fa-chalkboard-teacher"></i> {{ e.teacher_name }}</span>
+        <span><i class="fas fa-clock"></i> {{ e.duration }} min</span>
+        <span style="color:#e53e3e;font-weight:700;"><i class="fas fa-fire"></i> Exam is LIVE!</span>
+      </div>
+    </div>
+    {% if e.id in attempted %}
+      <span class="badge badge-green">✅ Submitted</span>
+    {% else %}
+      <a href="/student/exam/{{ e.id }}" class="btn btn-danger" style="animation:pulse 2s infinite;">
+        <i class="fas fa-play"></i> Enter Exam
+      </a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📅 All Exams — Class {{ student.class }}</span>
+  </div>
+  {% for e in exams %}
+  {% set is_live = e.id in live_ids %}
+  <div class="exam-card" style="{% if is_live %}border:1.5px solid #feb2b2;{% endif %}">
+    <div class="exam-info">
+      <div class="exam-title">
+        {% if is_live %}<span style="color:#e53e3e;">🔴 </span>{% endif %}{{ e.title }}
+      </div>
+      <div class="exam-meta">
+        <span><i class="fas fa-book"></i> {{ e.subject }}</span>
+        <span><i class="fas fa-chalkboard-teacher"></i> {{ e.teacher_name }}</span>
+        <span><i class="fas fa-calendar"></i> {{ e.exam_date }} {{ e.exam_time }}</span>
+        <span><i class="fas fa-clock"></i> {{ e.duration }} min</span>
+        {% if e.launch_at %}
+        <span style="color:#805ad5;"><i class="fas fa-rocket"></i> Launches: {{ e.launch_at }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      {% if e.id in attempted %}
+        <span class="badge badge-green">✅ Submitted</span>
+      {% elif is_live %}
+        <a href="/student/exam/{{ e.id }}" class="btn btn-danger btn-sm"><i class="fas fa-play"></i> Enter Now</a>
+      {% else %}
+        <span class="badge badge-gray"><i class="fas fa-lock"></i> Not yet open</span>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p style="color:#718096;padding:20px 0;">No exams scheduled for your class.</p>
+  {% endfor %}
+</div>
+
+<style>
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+</style>
+{% endblock %}

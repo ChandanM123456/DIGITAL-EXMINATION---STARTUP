@@ -1,0 +1,30 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Teachers{% endblock %}
+{% block breadcrumb %}Teachers{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">All Teachers</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Subject</th><th>Classes</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for t in teachers %}
+      <tr>
+        <td><b>{{ t.name }}</b></td>
+        <td>{{ t.email }}</td>
+        <td><span class="badge badge-purple">{{ t.subject }}</span></td>
+        <td>{{ t.classes }}</td>
+        <td>{% if t.approved %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-yellow">Pending</span>{% endif %}</td>
+        <td>
+          {% if not t.approved %}<a href="/institute/approve_teacher/{{ t.id }}/1" class="btn btn-sm btn-success">Approve</a>{% endif %}
+          <a href="/institute/approve_teacher/{{ t.id }}/0" class="btn btn-sm btn-danger" style="margin-left:4px;">Deactivate</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

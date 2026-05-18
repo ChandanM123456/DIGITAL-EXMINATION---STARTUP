@@ -1,0 +1,109 @@
+{% extends "teacher/dashboard.html" %}
+{% block page_title %}Homework Submissions{% endblock %}
+{% block breadcrumb %}Homework › Submissions{% endblock %}
+{% block content %}
+
+<div class="card" style="border-left:4px solid #2d6a9f;margin-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:800;">{{ hw.title }}</h2>
+      <div style="font-size:.78rem;color:#718096;margin-top:4px;display:flex;gap:14px;flex-wrap:wrap;">
+        <span><i class="fas fa-book"></i> {{ hw.subject }}</span>
+        <span><i class="fas fa-users"></i> Class {{ hw.class }}</span>
+        <span><i class="fas fa-calendar-alt"></i> Due: {{ hw.due_date or 'N/A' }}</span>
+      </div>
+      {% if hw.description %}<p style="font-size:.85rem;color:#4a5568;margin-top:8px;">{{ hw.description }}</p>{% endif %}
+    </div>
+    <div style="display:flex;gap:8px;">
+      <span class="badge badge-blue">{{ submissions|length }} submissions</span>
+      <span class="badge badge-purple">🤖 AI Suggestions Active</span>
+    </div>
+  </div>
+</div>
+
+{% if submissions %}
+{% for sub in submissions %}
+{% set ai = sub.ai_suggestion %}
+<div class="card" style="margin-bottom:14px;
+  {% if sub.graded %}border-left:4px solid #38a169;{% else %}border-left:4px solid #dd6b20;{% endif %}">
+
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+    <div>
+      <div style="font-weight:800;">{{ sub.student_name }}</div>
+      <div style="font-size:.75rem;color:#718096;">Roll: {{ sub.roll_no }} · Submitted: {{ sub.submitted_at[:16] }}</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% if sub.graded %}
+      <span class="badge badge-green">✅ Graded: {{ sub.marks }}/10</span>
+      {% else %}
+      <span class="badge badge-yellow">⏳ Pending Review</span>
+      {% endif %}
+      <span class="badge badge-purple">🤖 AI: {{ ai.suggested_marks }}/10</span>
+    </div>
+  </div>
+
+  <!-- Answer -->
+  <div style="background:#f7fafc;border-radius:8px;padding:14px;font-size:.875rem;white-space:pre-wrap;margin-bottom:12px;max-height:200px;overflow-y:auto;line-height:1.6;">{{ sub.answer_text or '(no answer)' }}</div>
+
+  <!-- AI Panel -->
+  <div style="background:linear-gradient(135deg,#faf5ff,#f0fff4);border:1.5px solid #d6bcfa;border-radius:10px;padding:12px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <span style="font-weight:700;color:#553c9a;font-size:.85rem;">🤖 AI Suggestion</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="width:80px;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;">
+          <div style="width:{{ ai.percentage }}%;height:100%;background:
+            {% if ai.percentage >= 75 %}#38a169{% elif ai.percentage >= 50 %}#dd6b20{% else %}#e53e3e{% endif %};border-radius:3px;"></div>
+        </div>
+        <span style="font-weight:800;color:#553c9a;">{{ ai.suggested_marks }}/10</span>
+        <span style="font-size:.72rem;color:#718096;">({{ ai.percentage }}%)</span>
+      </div>
+    </div>
+    <div style="font-size:.75rem;color:#4a5568;margin-bottom:8px;">
+      {% for r in ai.reasoning %}<span style="margin-right:10px;">• {{ r }}</span>{% endfor %}
+    </div>
+    <button type="button" onclick="applyAI('hw_{{ sub.id }}', {{ ai.suggested_marks }})"
+            style="background:#805ad5;color:#fff;border:none;padding:5px 14px;border-radius:6px;font-size:.75rem;font-weight:600;cursor:pointer;">
+      ✨ Apply ({{ ai.suggested_marks }} marks)
+    </button>
+  </div>
+
+  <!-- Grade form -->
+  <form method="POST" action="/teacher/hw_submission/{{ sub.id }}/grade"
+        style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+    <div style="flex:0 0 120px;">
+      <label style="font-size:.78rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px;">Marks (max 10)</label>
+      <input type="number" name="marks" id="hw_{{ sub.id }}"
+             value="{{ sub.marks if sub.graded else ai.suggested_marks }}"
+             min="0" max="10"
+             style="width:100%;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:1rem;font-weight:700;text-align:center;"/>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <label style="font-size:.78rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px;">Feedback</label>
+      <input type="text" name="feedback" value="{{ sub.feedback }}"
+             placeholder="Optional feedback for student..."
+             style="width:100%;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.875rem;"/>
+    </div>
+    <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Grade</button>
+  </form>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="card" style="text-align:center;padding:40px;">
+  <i class="fas fa-inbox" style="font-size:3rem;color:#e2e8f0;"></i>
+  <p style="color:#718096;margin-top:12px;">No submissions yet.</p>
+</div>
+{% endif %}
+
+<script>
+function applyAI(inputId, marks){
+  const el = document.getElementById(inputId);
+  if(el){
+    el.value = marks;
+    el.style.borderColor = '#805ad5';
+    el.style.background  = '#faf5ff';
+    setTimeout(()=>{ el.style.borderColor='#e2e8f0'; el.style.background='#fff'; }, 2000);
+  }
+}
+</script>
+{% endblock %}

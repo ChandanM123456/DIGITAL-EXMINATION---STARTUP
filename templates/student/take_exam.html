@@ -1,0 +1,399 @@
+{% extends "student/dashboard.html" %}
+{% block page_title %}{{ exam.title }}{% endblock %}
+{% block breadcrumb %}Exams › Live Exam{% endblock %}
+{% block content %}
+
+<!-- Suspended overlay -->
+<div id="suspendOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center;">
+  <div style="font-size:4rem;">🚫</div>
+  <h1 style="font-size:2rem;margin:16px 0;color:#f87171;">Exam Suspended</h1>
+  <p id="suspendReason" style="font-size:1.1rem;color:#fca5a5;max-width:500px;"></p>
+  <p style="margin-top:16px;color:#94a3b8;font-size:.9rem;">Your teacher has been notified. Contact your institute.</p>
+</div>
+
+<!-- Warning toast -->
+<div id="warnToast" style="display:none;position:fixed;top:20px;right:20px;background:#dc2626;color:#fff;padding:14px 20px;border-radius:10px;z-index:9998;font-weight:600;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.3);">
+  <span id="warnMsg"></span>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start;">
+
+  <!-- LEFT: Exam content -->
+  <div>
+    <!-- Header bar -->
+    <div class="card" style="margin-bottom:16px;border-left:4px solid #2d6a9f;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2 style="font-size:1.15rem;font-weight:800;color:#1a202c;">{{ exam.title }}</h2>
+          <div style="font-size:.8rem;color:#718096;margin-top:4px;display:flex;gap:14px;flex-wrap:wrap;">
+            <span><i class="fas fa-book"></i> {{ exam.subject }}</span>
+            <span><i class="fas fa-users"></i> Class {{ exam.class }}</span>
+            <span><i class="fas fa-clock"></i> {{ exam.duration }} minutes</span>
+            <span><i class="fas fa-question-circle"></i> {{ questions|length }} questions</span>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div id="timerDisplay" style="font-size:2rem;font-weight:800;color:#2d6a9f;background:#ebf8ff;padding:10px 24px;border-radius:12px;min-width:120px;transition:all .3s;">
+            {{ exam.duration }}:00
+          </div>
+          <div style="font-size:.7rem;color:#718096;margin-top:4px;">Time Remaining</div>
+        </div>
+      </div>
+      {% if exam.rules %}
+      <div style="margin-top:12px;padding:10px 14px;background:#fffff0;border-radius:8px;border-left:3px solid #d69e2e;font-size:.82rem;color:#744210;">
+        <i class="fas fa-exclamation-triangle"></i> <b>Rules:</b> {{ exam.rules }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Questions form -->
+    <form method="POST" action="/student/exam/{{ exam.id }}/submit_mixed" id="examForm">
+      <input type="hidden" name="face_warnings"  id="faceWarningsInput"  value="0"/>
+      <input type="hidden" name="tab_switches"   id="tabSwitchesInput"   value="0"/>
+      <input type="hidden" name="noise_events"   id="noiseEventsInput"   value="0"/>
+      <input type="hidden" name="eye_warnings"   id="eyeWarningsInput"   value="0"/>
+      <input type="hidden" name="location_lat"   id="locationLat"        value=""/>
+      <input type="hidden" name="location_lng"   id="locationLng"        value=""/>
+
+      {% for q in questions %}
+      {% set qtype = q.get('qtype','mcq') %}
+      <div class="q-block" id="qblock_{{ loop.index }}" style="transition:border-color .2s;border-left:4px solid
+        {% if qtype=='written' %}#dd6b20{% elif qtype=='code' %}#805ad5{% else %}#6366f1{% endif %};">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="q-num">
+            Question {{ loop.index }} of {{ questions|length }}
+            {% if qtype=='written' %}<span class="badge badge-yellow" style="margin-left:6px;">✍️ Written</span>
+            {% elif qtype=='code' %}<span class="badge badge-purple" style="margin-left:6px;">💻 Code</span>
+            {% else %}<span class="badge badge-blue" style="margin-left:6px;">📋 MCQ</span>{% endif %}
+          </div>
+          <span style="background:#ebf8ff;color:#2c5282;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700;">{{ q.marks }} mark{{ 's' if q.marks > 1 else '' }}</span>
+        </div>
+        <div class="q-text" style="margin-bottom:14px;">{{ q.question }}</div>
+
+        {% if qtype == 'mcq' %}
+        <div class="q-options">
+          {% for opt_key, label in [('option_a','A'),('option_b','B'),('option_c','C'),('option_d','D')] %}
+          {% if q[opt_key] %}
+          <label class="q-option" id="opt_{{ q.id }}_{{ label }}">
+            <input type="radio" name="q_{{ q.id }}" value="{{ label }}"
+                   onchange="markAnswered({{ loop.index0 }}, '{{ q.id }}')"/>
+            <span><b style="color:#2d6a9f;">{{ label }}.</b> {{ q[opt_key] }}</span>
+          </label>
+          {% endif %}
+          {% endfor %}
+        </div>
+
+        {% elif qtype == 'written' %}
+        <textarea name="q_{{ q.id }}_text"
+                  placeholder="Type your answer here..."
+                  rows="6"
+                  style="width:100%;padding:12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.9rem;resize:vertical;font-family:inherit;"
+                  onchange="markAnswered({{ loop.index0 }}, '{{ q.id }}')"></textarea>
+        <div style="font-size:.75rem;color:#718096;margin-top:4px;">Write a detailed answer. Your teacher will review and grade this.</div>
+
+        {% elif qtype == 'code' %}
+        <div style="background:#1e1e1e;border-radius:8px;overflow:hidden;margin-bottom:8px;">
+          <div style="background:#2d2d2d;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:#9cdcfe;font-size:.78rem;font-family:monospace;">{{ q.option_a or 'python' }}</span>
+            <button type="button" onclick="runInlineCode('{{ q.id }}')"
+                    style="background:#0e7a0d;color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:.75rem;cursor:pointer;">
+              ▶ Run
+            </button>
+          </div>
+          <textarea name="q_{{ q.id }}_text" id="code_{{ q.id }}"
+                    placeholder="# Write your code here..."
+                    rows="8"
+                    style="width:100%;background:#1e1e1e;color:#d4d4d4;border:none;padding:12px;font-family:'Courier New',monospace;font-size:.875rem;resize:vertical;outline:none;"
+                    onchange="markAnswered({{ loop.index0 }}, '{{ q.id }}')"></textarea>
+        </div>
+        <div id="output_{{ q.id }}" style="background:#0d1117;color:#58a6ff;padding:10px;border-radius:6px;font-family:monospace;font-size:.8rem;min-height:40px;display:none;white-space:pre-wrap;"></div>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;padding:14px;font-size:1rem;" id="submitBtn">
+          <i class="fas fa-paper-plane"></i> Submit Exam
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- RIGHT: Proctoring panel -->
+  <div style="position:sticky;top:80px;">
+
+    <!-- Webcam -->
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title" style="margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+        <span id="camDot" style="width:10px;height:10px;border-radius:50%;background:#e53e3e;display:inline-block;"></span>
+        Live Proctoring
+      </div>
+      <video id="video" autoplay playsinline muted style="width:100%;border-radius:8px;background:#000;"></video>
+      <canvas id="canvas" style="display:none;" width="320" height="240"></canvas>
+      <div id="faceStatus" style="margin-top:8px;font-size:.78rem;padding:6px 10px;border-radius:6px;background:#f7fafc;color:#718096;">
+        <i class="fas fa-spinner fa-spin"></i> Initialising camera...
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title" style="margin-bottom:10px;">📊 Session Stats</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="background:#f7fafc;border-radius:8px;padding:10px;text-align:center;">
+          <div id="statFace" style="font-size:1.4rem;font-weight:800;color:#e53e3e;">0</div>
+          <div style="font-size:.68rem;color:#718096;">Face Warnings</div>
+        </div>
+        <div style="background:#f7fafc;border-radius:8px;padding:10px;text-align:center;">
+          <div id="statTab" style="font-size:1.4rem;font-weight:800;color:#dd6b20;">0</div>
+          <div style="font-size:.68rem;color:#718096;">Tab Switches</div>
+        </div>
+        <div style="background:#f7fafc;border-radius:8px;padding:10px;text-align:center;">
+          <div id="statNoise" style="font-size:1.4rem;font-weight:800;color:#805ad5;">0</div>
+          <div style="font-size:.68rem;color:#718096;">Noise Events</div>
+        </div>
+        <div style="background:#f7fafc;border-radius:8px;padding:10px;text-align:center;">
+          <div id="statAnswered" style="font-size:1.4rem;font-weight:800;color:#276749;">0</div>
+          <div style="font-size:.68rem;color:#718096;">Answered</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Question navigator -->
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title" style="margin-bottom:10px;">📋 Questions</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;" id="qNav">
+        {% for q in questions %}
+        <div id="nav_{{ loop.index }}" onclick="scrollToQ({{ loop.index }})"
+             style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#f7fafc;border:1.5px solid #e2e8f0;font-size:.8rem;font-weight:700;color:#4a5568;cursor:pointer;transition:all .2s;">
+          {{ loop.index }}
+        </div>
+        {% endfor %}
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;font-size:.7rem;color:#718096;">
+        <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;background:#276749;border-radius:3px;display:inline-block;"></span>Answered</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;background:#f7fafc;border:1.5px solid #e2e8f0;border-radius:3px;display:inline-block;"></span>Pending</span>
+      </div>
+    </div>
+
+    <!-- Event log -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px;">🛡️ Integrity Log</div>
+      <div id="intLog" style="font-size:.72rem;color:#718096;max-height:180px;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const EXAM_DURATION = {{ exam.duration }};
+const EXAM_ID = {{ exam.id }};
+const SUSPEND_THRESHOLD = 5; // warnings before suspend
+
+let faceW=0, tabW=0, noiseW=0, eyeW=0, answered=0;
+let suspended = false;
+
+// ── Helpers ────────────────────────────────────────────────
+function warn(msg, color='#dc2626'){
+  const t = document.getElementById('warnToast');
+  document.getElementById('warnMsg').textContent = msg;
+  t.style.display = 'block';
+  t.style.background = color;
+  setTimeout(()=>t.style.display='none', 4000);
+  addLog(msg, color);
+}
+
+function addLog(msg, color='#718096'){
+  const d = document.createElement('div');
+  d.style.cssText = `color:${color};margin-bottom:4px;padding:3px 0;border-bottom:1px solid #f0f4f8;`;
+  d.textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+  const log = document.getElementById('intLog');
+  log.prepend(d);
+}
+
+function updateStats(){
+  document.getElementById('statFace').textContent  = faceW;
+  document.getElementById('statTab').textContent   = tabW;
+  document.getElementById('statNoise').textContent = noiseW;
+  document.getElementById('statAnswered').textContent = answered;
+  document.getElementById('faceWarningsInput').value = faceW;
+  document.getElementById('tabSwitchesInput').value  = tabW;
+  document.getElementById('noiseEventsInput').value  = noiseW;
+  document.getElementById('eyeWarningsInput').value  = eyeW;
+}
+
+function checkSuspend(){
+  const total = faceW + tabW;
+  if(total >= SUSPEND_THRESHOLD && !suspended){
+    suspended = true;
+    const overlay = document.getElementById('suspendOverlay');
+    document.getElementById('suspendReason').textContent =
+      `Too many violations detected: ${faceW} face warnings, ${tabW} tab switches. Exam auto-submitted.`;
+    overlay.style.display = 'flex';
+    setTimeout(()=>document.getElementById('examForm').submit(), 3000);
+  }
+}
+
+function markAnswered(idx, qid){
+  answered++;
+  const nav = document.getElementById('nav_'+(idx+1));
+  if(nav){ nav.style.background='#276749'; nav.style.color='#fff'; nav.style.borderColor='#276749'; }
+  updateStats();
+}
+
+function scrollToQ(n){
+  const el = document.getElementById('qblock_'+n);
+  if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+// ── Timer ──────────────────────────────────────────────────
+let totalSec = EXAM_DURATION * 60;
+const timerEl = document.getElementById('timerDisplay');
+const timerInterval = setInterval(()=>{
+  if(suspended) return;
+  totalSec--;
+  const m = Math.floor(totalSec/60), s = totalSec%60;
+  timerEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if(totalSec <= 300){ timerEl.style.color='#dd6b20'; timerEl.style.background='#fffaf0'; }
+  if(totalSec <= 60){  timerEl.style.color='#e53e3e'; timerEl.style.background='#fff5f5'; }
+  if(totalSec <= 0){
+    clearInterval(timerInterval);
+    warn('⏰ Time is up! Auto-submitting...','#dd6b20');
+    setTimeout(()=>document.getElementById('examForm').submit(), 2000);
+  }
+}, 1000);
+
+// ── Webcam + Face Detection ────────────────────────────────
+const video  = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const faceStatus = document.getElementById('faceStatus');
+const camDot = document.getElementById('camDot');
+
+navigator.mediaDevices.getUserMedia({video:true, audio:true})
+  .then(stream => {
+    video.srcObject = stream;
+    camDot.style.background = '#38a169';
+    faceStatus.innerHTML = '<i class="fas fa-check-circle" style="color:#38a169;"></i> Camera & mic active';
+    addLog('✅ Camera and microphone access granted','#276749');
+
+    // Face check every 12 seconds
+    setInterval(()=>{
+      if(suspended) return;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, 320, 240);
+      canvas.toBlob(blob=>{
+        const reader = new FileReader();
+        reader.onload = e => {
+          fetch('/api/face_check',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({image: e.target.result})
+          }).then(r=>r.json()).then(data=>{
+            if(!data.ok){
+              faceW++;
+              faceStatus.innerHTML = `<span style="color:#e53e3e;"><i class="fas fa-exclamation-triangle"></i> ${data.warning||'No face'}</span>`;
+              warn('📷 ' + (data.warning||'No face detected'));
+              updateStats(); checkSuspend();
+            } else {
+              faceStatus.innerHTML = '<i class="fas fa-check-circle" style="color:#38a169;"></i> Face verified';
+            }
+          }).catch(()=>{});
+        };
+        reader.readAsDataURL(blob);
+      }, 'image/jpeg', 0.7);
+    }, 12000);
+
+    // Noise detection via audio
+    try {
+      const audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const analyser = audioCtx.createAnalyser();
+      const mic = audioCtx.createMediaStreamSource(stream);
+      mic.connect(analyser);
+      analyser.fftSize = 256;
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      let lastNoise = 0;
+      setInterval(()=>{
+        if(suspended) return;
+        analyser.getByteFrequencyData(buf);
+        const avg = buf.reduce((a,b)=>a+b,0)/buf.length;
+        if(avg > 40 && Date.now()-lastNoise > 8000){
+          noiseW++;
+          lastNoise = Date.now();
+          warn('🔊 Background noise detected','#805ad5');
+          updateStats();
+        }
+      }, 2000);
+    } catch(e){}
+  })
+  .catch(err => {
+    faceStatus.innerHTML = '<span style="color:#e53e3e;"><i class="fas fa-times-circle"></i> Camera denied — proctoring limited</span>';
+    addLog('⚠️ Camera/mic access denied','#dd6b20');
+  });
+
+// ── Tab / Window Switch ────────────────────────────────────
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && !suspended){
+    tabW++;
+    warn('⚠️ Tab switch detected! This is recorded.','#dd6b20');
+    updateStats(); checkSuspend();
+  }
+});
+window.addEventListener('blur', ()=>{
+  if(!suspended){ tabW++; updateStats(); checkSuspend(); }
+});
+
+// ── Right-click & copy-paste disable ──────────────────────
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('copy',  e=>e.preventDefault());
+document.addEventListener('paste', e=>e.preventDefault());
+document.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && ['c','v','a','u'].includes(e.key.toLowerCase())){
+    e.preventDefault();
+    warn('⛔ Keyboard shortcut blocked','#805ad5');
+  }
+  // F12 / DevTools
+  if(e.key==='F12'){ e.preventDefault(); warn('⛔ DevTools blocked','#805ad5'); }
+});
+
+// ── Geolocation ───────────────────────────────────────────
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById('locationLat').value = pos.coords.latitude.toFixed(6);
+    document.getElementById('locationLng').value = pos.coords.longitude.toFixed(6);
+    addLog(`📍 Location: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`,'#276749');
+  }, ()=>addLog('📍 Location access denied','#dd6b20'));
+}
+
+// ── Fullscreen request ────────────────────────────────────
+document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{});
+document.addEventListener('fullscreenchange', ()=>{
+  if(!document.fullscreenElement && !suspended){
+    warn('⚠️ Fullscreen exited! Please stay in fullscreen.','#dd6b20');
+  }
+});
+
+// ── Submit confirmation ───────────────────────────────────
+document.getElementById('examForm').addEventListener('submit', e=>{
+  if(!suspended){
+    if(!confirm('Are you sure you want to submit the exam? This cannot be undone.'))
+      e.preventDefault();
+  }
+});
+
+addLog('🚀 Exam started — proctoring active','#276749');
+updateStats();
+
+// Inline code runner for code questions
+function runInlineCode(qid){
+  const code = document.getElementById('code_'+qid).value;
+  const outEl = document.getElementById('output_'+qid);
+  outEl.style.display = 'block';
+  outEl.textContent = 'Running...';
+  fetch('/api/run_code',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({language:'python', code:code, stdin:''})
+  }).then(r=>r.json()).then(d=>{
+    outEl.textContent = d.output || d.error || '(no output)';
+  }).catch(e=>{ outEl.textContent = 'Error: '+e; });
+}
+</script>
+{% endblock %}

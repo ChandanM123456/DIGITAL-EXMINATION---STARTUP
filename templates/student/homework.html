@@ -1,0 +1,46 @@
+{% extends "student/dashboard.html" %}
+{% block page_title %}Homework Diary{% endblock %}
+{% block breadcrumb %}Homework{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📚 Homework for Class {{ student.class }}</span>
+    <div style="display:flex;gap:8px;">
+      <select id="subjectFilter" onchange="filterHW()" style="padding:6px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.82rem;">
+        <option value="">All Subjects</option>
+        {% for s in subjects %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  {% for h in homework %}
+  <div class="hw-card" data-subject="{{ h.subject }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="hw-title">{{ h.title }}</div>
+        <div class="hw-meta">
+          <span><i class="fas fa-book"></i> {{ h.subject }}</span>
+          <span><i class="fas fa-chalkboard-teacher"></i> {{ h.teacher_name }}</span>
+          <span><i class="fas fa-calendar-alt"></i> Due: <b>{{ h.due_date or 'N/A' }}</b></span>
+          <span><i class="fas fa-clock"></i> Posted: {{ h.created_at[:10] }}</span>
+        </div>
+        {% if h.description %}<div class="hw-desc">{{ h.description }}</div>{% endif %}
+      </div>
+      {% if h.file_name %}
+      <a href="/homework/file/{{ h.id }}" class="btn btn-sm btn-outline"><i class="fas fa-download"></i> Download</a>
+      {% endif %}
+      <a href="/student/homework/{{ h.id }}/submit" class="btn btn-sm btn-primary">
+        <i class="fas fa-pen"></i> Submit Answer
+      </a>
+    </div>
+  </div>
+  {% else %}<p style="color:#718096;padding:20px 0;">No homework assigned yet.</p>{% endfor %}
+</div>
+<script>
+function filterHW(){
+  const val = document.getElementById('subjectFilter').value.toLowerCase();
+  document.querySelectorAll('.hw-card').forEach(c=>{
+    c.style.display = (!val || c.dataset.subject.toLowerCase()===val) ? 'block' : 'none';
+  });
+}
+</script>
+{% endblock %}

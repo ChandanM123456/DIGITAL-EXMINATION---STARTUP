@@ -1,0 +1,22 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Blockchain Ledger{% endblock %}
+{% block breadcrumb %}Blockchain{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">⛓️ Immutable Result Ledger</span>
+    {% if valid %}<span class="badge badge-green">✅ Chain Valid</span>{% else %}<span class="badge badge-red">❌ Tampered</span>{% endif %}
+  </div>
+  {% for block in chain|reverse %}
+  <div style="background:#f7fafc;border:1px solid #e2e8f0;border-left:4px solid #2d6a9f;border-radius:10px;padding:14px;margin-bottom:10px;font-family:monospace;font-size:.78rem;">
+    <b style="color:#2d6a9f;">Block #{{ block.index }}</b>{% if block.index==1 %} <span class="badge badge-gray">Genesis</span>{% endif %}<br/>
+    🕐 {{ block.ts }}<br/>
+    {% if block.data is mapping %}
+    📦 {{ block.data.student }} | {{ block.data.exam }} | {{ block.data.score }}/{{ block.data.total }} ({{ block.data.pct }}%)<br/>
+    {% else %}📦 {{ block.data }}<br/>{% endif %}
+    🔗 <span style="color:#2d6a9f;">{{ block.hash[:40] }}...</span><br/>
+    ⬅️ <span style="color:#718096;">{{ block.prev[:40] }}...</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "teacher/dashboard.html" %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-icon blue"><i class="fas fa-file-alt"></i></div><div><div class="kpi-val">{{ exams|length }}</div><div class="kpi-lbl">My Exams</div></div></div>
+  <div class="kpi"><div class="kpi-icon green"><i class="fas fa-book-open"></i></div><div><div class="kpi-val">{{ hw|length }}</div><div class="kpi-lbl">Homework Posted</div></div></div>
+  <div class="kpi"><div class="kpi-icon purple"><i class="fas fa-users"></i></div><div><div class="kpi-val">{{ student_count }}</div><div class="kpi-lbl">My Students</div></div></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Recent Homework</span><a href="/teacher/homework" class="btn btn-sm btn-outline">View All</a></div>
+    {% for h in hw[:4] %}
+    <div class="hw-card">
+      <div class="hw-title">{{ h.title }}</div>
+      <div class="hw-meta"><span><i class="fas fa-book"></i> {{ h.subject }}</span><span><i class="fas fa-users"></i> Class {{ h.class }}</span><span><i class="fas fa-calendar"></i> Due {{ h.due_date }}</span></div>
+    </div>
+    {% else %}<p style="color:#718096;font-size:.875rem;">No homework posted yet.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Upcoming Exams</span><a href="/teacher/exams" class="btn btn-sm btn-outline">View All</a></div>
+    {% for e in exams[:4] %}
+    <div class="exam-card">
+      <div class="exam-info">
+        <div class="exam-title">{{ e.title }}</div>
+        <div class="exam-meta"><span><i class="fas fa-book"></i> {{ e.subject }}</span><span><i class="fas fa-users"></i> Class {{ e.class }}</span><span><i class="fas fa-calendar"></i> {{ e.exam_date }}</span></div>
+      </div>
+      <a href="/teacher/exam/{{ e.id }}/results" class="btn btn-sm btn-outline">Results</a>
+    </div>
+    {% else %}<p style="color:#718096;font-size:.875rem;">No exams yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

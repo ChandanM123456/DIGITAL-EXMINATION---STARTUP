@@ -1,0 +1,35 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Circulars{% endblock %}
+{% block breadcrumb %}Circulars{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.5fr;gap:20px;">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Post Circular</span></div>
+    <form method="POST" action="/institute/circulars" enctype="multipart/form-data">
+      <div class="form-group"><label>Title</label><input type="text" name="title" required/></div>
+      <div class="form-group"><label>Content</label><textarea name="body" rows="4"></textarea></div>
+      <div class="form-group"><label>Target</label>
+        <select name="target"><option value="all">Everyone</option><option value="teachers">Teachers</option><option value="students">Students</option></select>
+      </div>
+      <div class="form-group"><label>Attachment (PDF/Image)</label><input type="file" name="file"/></div>
+      <button type="submit" class="btn btn-primary btn-full">Post Circular</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">All Circulars</span></div>
+    {% for ci in circulars %}
+    <div style="padding:14px 0;border-bottom:1px solid #f0f4f8;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <b>{{ ci.title }}</b>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="badge badge-blue">{{ ci.target }}</span>
+          {% if ci.file_name %}<a href="/circular/file/{{ ci.id }}" class="btn btn-sm btn-outline"><i class="fas fa-download"></i></a>{% endif %}
+        </div>
+      </div>
+      <p style="font-size:.85rem;color:#4a5568;margin-top:6px;">{{ ci.body }}</p>
+      <div style="font-size:.75rem;color:#718096;margin-top:4px;"><i class="fas fa-clock"></i> {{ ci.created_at[:16] }}</div>
+    </div>
+    {% else %}<p style="color:#718096;padding:20px 0;">No circulars yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "teacher/dashboard.html" %}
+{% block page_title %}{{ exam.title }} — Results{% endblock %}
+{% block breadcrumb %}Exams › Results{% endblock %}
+{% block content %}
+
+<div class="card" style="margin-bottom:16px;border-left:4px solid #2d6a9f;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:800;">{{ exam.title }}</h2>
+      <div style="font-size:.78rem;color:#718096;margin-top:4px;display:flex;gap:14px;flex-wrap:wrap;">
+        <span><i class="fas fa-book"></i> {{ exam.subject }}</span>
+        <span><i class="fas fa-users"></i> Class {{ exam.class }}</span>
+        <span><i class="fas fa-calendar"></i> {{ exam.exam_date }} {{ exam.exam_time }}</span>
+        <span><i class="fas fa-clock"></i> {{ exam.duration }} min</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <span class="badge badge-blue">{{ results|length }} submissions</span>
+      <span class="badge badge-red">{{ violations|length }} violations</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div style="display:flex;gap:4px;margin-bottom:16px;background:#f7fafc;padding:4px;border-radius:10px;width:fit-content;">
+  <button onclick="showTab('results')" id="tab-results"
+    style="padding:8px 20px;border:none;border-radius:8px;font-weight:600;cursor:pointer;background:#2d6a9f;color:#fff;font-size:.875rem;">
+    📊 Results
+  </button>
+  <button onclick="showTab('violations')" id="tab-violations"
+    style="padding:8px 20px;border:none;border-radius:8px;font-weight:600;cursor:pointer;background:transparent;color:#718096;font-size:.875rem;">
+    🚨 Violations ({{ violations|length }})
+  </button>
+</div>
+
+<!-- Results tab -->
+<div id="pane-results">
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Student</th><th>Roll No</th><th>Score</th><th>%</th><th>Status</th>
+              <th>Face Warn</th><th>Blockchain</th><th>Submitted</th><th>Edit Score</th></tr>
+        </thead>
+        <tbody>
+        {% for r in results %}
+        <tr>
+          <td><b>{{ r.student_name }}</b></td>
+          <td style="color:#718096;">{{ r.roll_no }}</td>
+          <td><b>{{ r.score }}</b>/{{ r.total }}</td>
+          <td>
+            {% set pct = ((r.score/r.total)*100)|round|int if r.total else 0 %}
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:60px;height:6px;background:#e2e8f0;border-radius:3px;">
+                <div style="width:{{ pct }}%;height:100%;background:{% if pct>=75 %}#38a169{% elif pct>=50 %}#dd6b20{% else %}#e53e3e{% endif %};border-radius:3px;"></div>
+              </div>
+              <span>{{ pct }}%</span>
+            </div>
+          </td>
+          <td>{% if r.status=='Pass' %}<span class="badge badge-green">✅ Pass</span>
+              {% else %}<span class="badge badge-red">❌ Fail</span>{% endif %}</td>
+          <td>{% if r.face_warnings > 0 %}<span class="badge badge-yellow">⚠️ {{ r.face_warnings }}</span>
+              {% else %}<span class="badge badge-green">0</span>{% endif %}</td>
+          <td style="font-size:.7rem;font-family:monospace;color:#718096;">{{ r.blockchain_hash[:14] }}...</td>
+          <td style="font-size:.78rem;color:#718096;">{{ r.submitted_at[:16] }}</td>
+          <td>
+            <form method="POST" action="/teacher/result/{{ r.id }}/update" style="display:flex;gap:4px;">
+              <input type="number" name="new_score" value="{{ r.score }}" min="0" max="{{ r.total }}"
+                     style="width:55px;padding:4px 6px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:.78rem;"/>
+              <input type="hidden" name="total" value="{{ r.total }}"/>
+              <button type="submit" class="btn btn-sm btn-warning">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" style="text-align:center;color:#718096;padding:30px;">No submissions yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Violations tab -->
+<div id="pane-violations" style="display:none;">
+  <div class="card">
+    {% if violations %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Type</th><th>Detail</th><th>Time</th></tr></thead>
+        <tbody>
+        {% for v in violations %}
+        <tr>
+          <td><b>{{ v.student_name }}</b></td>
+          <td>
+            {% if v.type=='face_absent' %}<span class="badge badge-red">📷 No Face</span>
+            {% elif v.type=='tab_switch' %}<span class="badge badge-yellow">🔀 Tab Switch</span>
+            {% elif v.type=='noise' %}<span class="badge badge-purple">🔊 Noise</span>
+            {% elif v.type=='location' %}<span class="badge badge-blue">📍 Location</span>
+            {% else %}<span class="badge badge-gray">{{ v.type }}</span>{% endif %}
+          </td>
+          <td style="font-size:.82rem;color:#4a5568;">{{ v.detail }}</td>
+          <td style="font-size:.78rem;color:#718096;">{{ v.ts[:16] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:#718096;">
+      <i class="fas fa-shield-alt" style="font-size:3rem;color:#e2e8f0;"></i>
+      <p style="margin-top:12px;">No violations recorded for this exam.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function showTab(name){
+  ['results','violations'].forEach(t=>{
+    document.getElementById('pane-'+t).style.display = t===name?'block':'none';
+    const btn = document.getElementById('tab-'+t);
+    btn.style.background = t===name?'#2d6a9f':'transparent';
+    btn.style.color = t===name?'#fff':'#718096';
+  });
+}
+</script>
+{% endblock %}

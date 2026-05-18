@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Institute Dashboard — {{ inst.name }}{% endblock %}
+{% block body %}
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo"><i class="fas fa-university"></i> EduPortal</div>
+    <div class="sub">{{ inst.type|title }} Management</div>
+  </div>
+  <div class="sidebar-user">
+    <div class="avatar">{{ inst.name[0] }}</div>
+    <div class="info">
+      <div class="name">{{ inst.name }}</div>
+      <div class="role">Institute Admin</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Main</div>
+    <a href="/institute/dashboard" class="nav-link {% if page=='dashboard' %}active{% endif %}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    <div class="nav-section">People</div>
+    <a href="/institute/teachers" class="nav-link {% if page=='teachers' %}active{% endif %}"><i class="fas fa-chalkboard-teacher"></i> Teachers
+      {% if pending_teachers %}<span class="badge badge-yellow" style="margin-left:auto;">{{ pending_teachers }}</span>{% endif %}
+    </a>
+    <a href="/institute/students" class="nav-link {% if page=='students' %}active{% endif %}"><i class="fas fa-user-graduate"></i> Students
+      {% if pending_students %}<span class="badge badge-yellow" style="margin-left:auto;">{{ pending_students }}</span>{% endif %}
+    </a>
+    <div class="nav-section">Academics</div>
+    <a href="/institute/exams" class="nav-link {% if page=='exams' %}active{% endif %}"><i class="fas fa-file-alt"></i> Exams</a>
+    <a href="/institute/results" class="nav-link {% if page=='results' %}active{% endif %}"><i class="fas fa-chart-bar"></i> Results</a>
+    <a href="/institute/homework" class="nav-link {% if page=='homework' %}active{% endif %}"><i class="fas fa-book-open"></i> Homework</a>
+    <div class="nav-section">Communication</div>
+    <a href="/institute/notices" class="nav-link {% if page=='notices' %}active{% endif %}"><i class="fas fa-bullhorn"></i> Notices</a>
+    <a href="/institute/circulars" class="nav-link {% if page=='circulars' %}active{% endif %}"><i class="fas fa-file-alt"></i> Circulars</a>
+    <a href="/institute/violations" class="nav-link {% if page=='violations' %}active{% endif %}"><i class="fas fa-exclamation-triangle"></i> Violations</a>
+    <a href="/institute/blockchain" class="nav-link {% if page=='blockchain' %}active{% endif %}"><i class="fas fa-link"></i> Blockchain</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      <div class="breadcrumb">{{ inst.name }} &rsaquo; {% block breadcrumb %}Overview{% endblock %}</div>
+    </div>
+  </div>
+  <div class="page-body">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat,msg in messages %}
+        <div class="alert alert-{{ cat }}"><i class="fas fa-info-circle"></i> {{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

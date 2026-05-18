@@ -1,0 +1,65 @@
+{% extends "student/dashboard.html" %}
+{% block page_title %}Submit Homework{% endblock %}
+{% block breadcrumb %}Homework › Submit{% endblock %}
+{% block content %}
+<div style="max-width:800px;">
+  <div class="card" style="border-left:4px solid #2d6a9f;margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h2 style="font-size:1.1rem;font-weight:800;">{{ hw.title }}</h2>
+        <div style="font-size:.78rem;color:#718096;margin-top:6px;display:flex;gap:14px;flex-wrap:wrap;">
+          <span><i class="fas fa-book"></i> {{ hw.subject }}</span>
+          <span><i class="fas fa-chalkboard-teacher"></i> {{ hw.teacher_name }}</span>
+          <span><i class="fas fa-calendar-alt"></i> Due: <b>{{ hw.due_date or 'N/A' }}</b></span>
+        </div>
+        {% if hw.description %}
+        <p style="font-size:.875rem;color:#4a5568;margin-top:10px;">{{ hw.description }}</p>
+        {% endif %}
+      </div>
+      {% if hw.file_name %}
+      <a href="/homework/file/{{ hw.id }}" class="btn btn-sm btn-outline">
+        <i class="fas fa-download"></i> Download Material
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if existing and existing.graded %}
+  <div class="card" style="border-left:4px solid #38a169;">
+    <div class="card-title" style="color:#276749;">✅ Graded by Teacher</div>
+    <div style="margin-top:12px;">
+      <div style="font-size:.9rem;"><b>Marks:</b> {{ existing.marks }}</div>
+      {% if existing.feedback %}
+      <div style="font-size:.9rem;margin-top:6px;"><b>Feedback:</b> {{ existing.feedback }}</div>
+      {% endif %}
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid #f0f4f8;">
+      <div style="font-size:.82rem;color:#718096;margin-bottom:8px;">Your submitted answer:</div>
+      <div style="background:#f7fafc;border-radius:8px;padding:14px;font-size:.875rem;white-space:pre-wrap;">{{ existing.answer_text }}</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">✍️ Write Your Answer</span>
+      {% if existing %}<span class="badge badge-yellow">Previously submitted — you can update</span>{% endif %}
+    </div>
+    <form method="POST" action="/student/homework/{{ hw.id }}/submit">
+      <div class="form-group">
+        <label>Your Answer</label>
+        <textarea name="answer" rows="12"
+                  placeholder="Write your complete answer here. Be detailed and clear..."
+                  style="font-size:.9rem;line-height:1.6;">{{ existing.answer_text if existing else '' }}</textarea>
+        <div class="form-hint">Write clearly. Your teacher will review and grade your answer.</div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-paper-plane"></i> Submit Answer
+        </button>
+        <a href="/student/homework" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

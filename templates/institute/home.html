@@ -1,0 +1,48 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-icon blue"><i class="fas fa-chalkboard-teacher"></i></div><div><div class="kpi-val">{{ teachers|length }}</div><div class="kpi-lbl">Teachers</div></div></div>
+  <div class="kpi"><div class="kpi-icon green"><i class="fas fa-user-graduate"></i></div><div><div class="kpi-val">{{ students|length }}</div><div class="kpi-lbl">Students</div></div></div>
+  <div class="kpi"><div class="kpi-icon purple"><i class="fas fa-file-alt"></i></div><div><div class="kpi-val">{{ exams|length }}</div><div class="kpi-lbl">Exams</div></div></div>
+  <div class="kpi"><div class="kpi-icon orange"><i class="fas fa-book-open"></i></div><div><div class="kpi-val">{{ hw_count }}</div><div class="kpi-lbl">Homework</div></div></div>
+  <div class="kpi"><div class="kpi-icon red"><i class="fas fa-clock"></i></div><div><div class="kpi-val">{{ pending_students }}</div><div class="kpi-lbl">Pending Approvals</div></div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-clock"></i> Pending Student Approvals</span>
+      <a href="/institute/students" class="btn btn-sm btn-outline">View All</a>
+    </div>
+    {% for s in pending_list[:5] %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f4f8;">
+      <div>
+        <div style="font-weight:600;font-size:.875rem;">{{ s.name }}</div>
+        <div style="font-size:.75rem;color:#718096;">Class {{ s.class }} · {{ s.email }}</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="/institute/approve_student/{{ s.id }}/1" class="btn btn-sm btn-success">Approve</a>
+        <a href="/institute/approve_student/{{ s.id }}/2" class="btn btn-sm btn-danger">Reject</a>
+      </div>
+    </div>
+    {% else %}<p style="color:#718096;font-size:.875rem;">No pending approvals.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-calendar-alt"></i> Upcoming Exams</span>
+      <a href="/institute/exams" class="btn btn-sm btn-outline">View All</a>
+    </div>
+    {% for e in exams[:5] %}
+    <div style="padding:10px 0;border-bottom:1px solid #f0f4f8;">
+      <div style="font-weight:600;font-size:.875rem;">{{ e.title }}</div>
+      <div style="font-size:.75rem;color:#718096;">{{ e.subject }} · Class {{ e.class }} · {{ e.exam_date }} {{ e.exam_time }}</div>
+    </div>
+    {% else %}<p style="color:#718096;font-size:.875rem;">No exams scheduled.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

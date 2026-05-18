@@ -1,0 +1,440 @@
+{% extends "student/dashboard.html" %}
+{% block page_title %}Code Lab{% endblock %}
+{% block breadcrumb %}Code Lab{% endblock %}
+{% block content %}
+
+<div style="display:flex;gap:0;height:calc(100vh - 140px);border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.15);">
+
+  <!-- File sidebar -->
+  <div style="width:200px;background:#1e1e1e;display:flex;flex-direction:column;border-right:1px solid #333;">
+    <div style="padding:12px 16px;background:#252526;font-size:.75rem;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">
+      Explorer
+    </div>
+    <div style="padding:8px;">
+      {% for lang, icon, label in [
+        ('python','🐍','main.py'),
+        ('javascript','🟨','script.js'),
+        ('html','🌐','index.html'),
+        ('java','☕','Main.java'),
+        ('cpp','⚙️','main.cpp'),
+        ('c','🔵','main.c'),
+        ('typescript','💙','app.ts'),
+        ('go','🐹','main.go'),
+        ('rust','🦀','main.rs'),
+        ('php','🐘','index.php'),
+        ('ruby','💎','main.rb'),
+        ('bash','🖥️','script.sh')
+      ] %}
+      <div onclick="selectLang('{{ lang }}','{{ label }}')"
+           id="file_{{ lang }}"
+           style="padding:6px 10px;border-radius:4px;cursor:pointer;font-size:.8rem;color:#ccc;display:flex;align-items:center;gap:8px;transition:background .15s;"
+           onmouseover="this.style.background='#2a2d2e'" onmouseout="if(currentLang!='{{ lang }}')this.style.background='transparent'">
+        {{ icon }} {{ label }}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Editor area -->
+  <div style="flex:1;display:flex;flex-direction:column;background:#1e1e1e;">
+
+    <!-- Tab bar -->
+    <div style="background:#252526;border-bottom:1px solid #333;display:flex;align-items:center;padding:0 12px;height:36px;">
+      <div id="activeTab" style="background:#1e1e1e;color:#fff;padding:6px 16px;font-size:.8rem;border-top:2px solid #007acc;display:flex;align-items:center;gap:8px;">
+        🐍 main.py
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+        <select id="themeSelect" onchange="changeTheme(this.value)"
+                style="background:#3c3c3c;color:#ccc;border:none;padding:3px 8px;border-radius:4px;font-size:.75rem;cursor:pointer;">
+          <option value="vs-dark">Dark</option>
+          <option value="vs">Light</option>
+          <option value="hc-black">High Contrast</option>
+        </select>
+        <select id="fontSizeSelect" onchange="changeFontSize(this.value)"
+                style="background:#3c3c3c;color:#ccc;border:none;padding:3px 8px;border-radius:4px;font-size:.75rem;cursor:pointer;">
+          <option value="14">14px</option>
+          <option value="16">16px</option>
+          <option value="18">18px</option>
+          <option value="12">12px</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Monaco Editor -->
+    <div id="monacoEditor" style="flex:1;"></div>
+
+    <!-- Status bar -->
+    <div style="background:#007acc;color:#fff;padding:3px 12px;font-size:.72rem;display:flex;gap:16px;align-items:center;">
+      <span id="statusLang">Python</span>
+      <span id="statusCursor">Ln 1, Col 1</span>
+      <span style="margin-left:auto;">EduPortal Code Lab</span>
+    </div>
+  </div>
+
+  <!-- Right panel: input + output -->
+  <div style="width:340px;background:#1e1e1e;display:flex;flex-direction:column;border-left:1px solid #333;">
+
+    <!-- Run controls -->
+    <div style="background:#252526;padding:10px 12px;border-bottom:1px solid #333;">
+      <button onclick="runCode()"
+              style="width:100%;background:#0e7a0d;color:#fff;border:none;padding:9px;border-radius:6px;font-size:.875rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        ▶ Run Code
+      </button>
+    </div>
+
+    <!-- HTML preview toggle -->
+    <div id="htmlPreviewBar" style="display:none;background:#252526;padding:6px 12px;border-bottom:1px solid #333;">
+      <button onclick="toggleHtmlPreview()"
+              style="background:#0078d4;color:#fff;border:none;padding:5px 12px;border-radius:4px;font-size:.78rem;cursor:pointer;">
+        🌐 Toggle HTML Preview
+      </button>
+    </div>
+
+    <!-- Stdin -->
+    <div style="padding:10px 12px;border-bottom:1px solid #333;">
+      <div style="font-size:.72rem;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;">Standard Input (stdin)</div>
+      <textarea id="stdinInput" rows="3"
+                style="width:100%;background:#2d2d2d;color:#d4d4d4;border:1px solid #444;border-radius:4px;padding:6px;font-family:monospace;font-size:.8rem;resize:none;"
+                placeholder="Enter input here..."></textarea>
+    </div>
+
+    <!-- Output -->
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="padding:8px 12px;background:#252526;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:.72rem;color:#888;text-transform:uppercase;letter-spacing:.5px;">Output</span>
+        <button onclick="clearOutput()" style="background:none;border:none;color:#888;cursor:pointer;font-size:.75rem;">Clear</button>
+      </div>
+      <div id="outputArea"
+           style="flex:1;overflow-y:auto;padding:12px;font-family:'Courier New',monospace;font-size:.82rem;color:#d4d4d4;white-space:pre-wrap;background:#1e1e1e;">
+        <span style="color:#555;">// Output will appear here after running...</span>
+      </div>
+    </div>
+
+    <!-- HTML Preview iframe -->
+    <div id="htmlPreview" style="display:none;flex:1;border-top:1px solid #333;">
+      <iframe id="htmlFrame" style="width:100%;height:100%;border:none;background:#fff;"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- Monaco Editor CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+<script>
+let editor, currentLang = 'python';
+
+const STARTERS = {
+  python: `# Python — EduPortal Code Lab
+print("Hello, World!")
+
+# Try some Python:
+name = input("Enter your name: ")
+print(f"Welcome, {name}!")
+
+# Fibonacci
+def fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        print(a, end=' ')
+        a, b = b, a+b
+
+fib(10)`,
+
+  javascript: `// JavaScript — EduPortal Code Lab
+console.log("Hello, World!");
+
+// Arrow function
+const greet = name => \`Welcome, \${name}!\`;
+console.log(greet("Student"));
+
+// Array operations
+const nums = [1,2,3,4,5];
+const squares = nums.map(n => n*n);
+console.log("Squares:", squares);`,
+
+  html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>My Page</title>
+  <style>
+    body { font-family: Arial; background: #f0f4f8; padding: 20px; }
+    h1 { color: #2d6a9f; }
+    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Hello from EduPortal!</h1>
+    <p>Edit this HTML and click Run to preview.</p>
+    <button onclick="alert('Button clicked!')">Click Me</button>
+  </div>
+</body>
+</html>`,
+
+  java: `public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+        
+        // Fibonacci
+        int a = 0, b = 1;
+        System.out.print("Fibonacci: ");
+        for(int i = 0; i < 10; i++){
+            System.out.print(a + " ");
+            int temp = a + b;
+            a = b; b = temp;
+        }
+    }
+}`,
+
+  cpp: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Hello, World!" << endl;
+    
+    // Fibonacci
+    int a = 0, b = 1;
+    cout << "Fibonacci: ";
+    for(int i = 0; i < 10; i++){
+        cout << a << " ";
+        int temp = a + b;
+        a = b; b = temp;
+    }
+    cout << endl;
+    return 0;
+}`,
+
+  c: `#include <stdio.h>
+
+int main() {
+    printf("Hello, World!\\n");
+    
+    int a = 0, b = 1, temp;
+    printf("Fibonacci: ");
+    for(int i = 0; i < 10; i++){
+        printf("%d ", a);
+        temp = a + b;
+        a = b; b = temp;
+    }
+    printf("\\n");
+    return 0;
+}`,
+
+  typescript: `// TypeScript
+const greet = (name: string): string => {
+    return \`Hello, \${name}!\`;
+};
+
+console.log(greet("World"));
+
+interface Student {
+    name: string;
+    grade: number;
+}
+
+const student: Student = { name: "Alice", grade: 95 };
+console.log(\`\${student.name}: \${student.grade}%\`);`,
+
+  go: `package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("Hello, World!")
+    
+    a, b := 0, 1
+    fmt.Print("Fibonacci: ")
+    for i := 0; i < 10; i++ {
+        fmt.Print(a, " ")
+        a, b = b, a+b
+    }
+    fmt.Println()
+}`,
+
+  rust: `fn main() {
+    println!("Hello, World!");
+    
+    let mut a = 0u64;
+    let mut b = 1u64;
+    print!("Fibonacci: ");
+    for _ in 0..10 {
+        print!("{} ", a);
+        let temp = a + b;
+        a = b;
+        b = temp;
+    }
+    println!();
+}`,
+
+  php: `<?php
+echo "Hello, World!\\n";
+
+$a = 0; $b = 1;
+echo "Fibonacci: ";
+for($i = 0; $i < 10; $i++){
+    echo $a . " ";
+    $temp = $a + $b;
+    $a = $b; $b = $temp;
+}
+echo "\\n";
+?>`,
+
+  ruby: `puts "Hello, World!"
+
+a, b = 0, 1
+print "Fibonacci: "
+10.times do
+  print "#{a} "
+  a, b = b, a+b
+end
+puts`,
+
+  bash: `#!/bin/bash
+echo "Hello, World!"
+
+a=0; b=1
+echo -n "Fibonacci: "
+for i in $(seq 1 10); do
+  echo -n "$a "
+  temp=$((a+b))
+  a=$b; b=$temp
+done
+echo`
+};
+
+const LANG_NAMES = {
+  python:'Python', javascript:'JavaScript', html:'HTML', java:'Java',
+  cpp:'C++', c:'C', typescript:'TypeScript', go:'Go', rust:'Rust',
+  php:'PHP', ruby:'Ruby', bash:'Bash'
+};
+
+require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' }});
+require(['vs/editor/editor.main'], function(){
+  editor = monaco.editor.create(document.getElementById('monacoEditor'), {
+    value: STARTERS.python,
+    language: 'python',
+    theme: 'vs-dark',
+    fontSize: 14,
+    minimap: { enabled: true },
+    automaticLayout: true,
+    wordWrap: 'on',
+    lineNumbers: 'on',
+    scrollBeyondLastLine: false,
+    suggestOnTriggerCharacters: true,
+    quickSuggestions: true,
+    tabSize: 4,
+    insertSpaces: true,
+    formatOnPaste: true,
+    cursorBlinking: 'smooth',
+    smoothScrolling: true,
+    padding: { top: 12 },
+  });
+
+  editor.onDidChangeCursorPosition(e => {
+    document.getElementById('statusCursor').textContent =
+      `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+  });
+
+  // Ctrl+Enter to run
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runCode);
+
+  selectLang('python','main.py');
+});
+
+function selectLang(lang, filename){
+  currentLang = lang;
+  document.getElementById('activeTab').innerHTML = `${getIcon(lang)} ${filename}`;
+  document.getElementById('statusLang').textContent = LANG_NAMES[lang] || lang;
+
+  // Highlight active file
+  document.querySelectorAll('[id^="file_"]').forEach(el => el.style.background='transparent');
+  const el = document.getElementById('file_'+lang);
+  if(el) el.style.background='#094771';
+
+  // HTML preview bar
+  document.getElementById('htmlPreviewBar').style.display = lang==='html' ? 'block' : 'none';
+
+  if(editor){
+    const monacoLang = {cpp:'cpp',c:'c',typescript:'typescript',javascript:'javascript',
+                        python:'python',java:'java',go:'go',rust:'rust',php:'php',
+                        ruby:'ruby',bash:'shell',html:'html'}[lang] || lang;
+    monaco.editor.setModelLanguage(editor.getModel(), monacoLang);
+    if(!editor.getValue().trim() || editor.getValue() === STARTERS[currentLang]){
+      editor.setValue(STARTERS[lang] || '');
+    }
+  }
+}
+
+function getIcon(lang){
+  const icons = {python:'🐍',javascript:'🟨',html:'🌐',java:'☕',cpp:'⚙️',
+                 c:'🔵',typescript:'💙',go:'🐹',rust:'🦀',php:'🐘',ruby:'💎',bash:'🖥️'};
+  return icons[lang] || '📄';
+}
+
+function changeTheme(theme){
+  if(editor) monaco.editor.setTheme(theme);
+}
+
+function changeFontSize(size){
+  if(editor) editor.updateOptions({fontSize: parseInt(size)});
+}
+
+function clearOutput(){
+  document.getElementById('outputArea').innerHTML = '<span style="color:#555;">// Output cleared...</span>';
+}
+
+function toggleHtmlPreview(){
+  const preview = document.getElementById('htmlPreview');
+  const output  = document.getElementById('outputArea').parentElement;
+  if(preview.style.display === 'none'){
+    preview.style.display = 'flex';
+    renderHtml();
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+function renderHtml(){
+  const code = editor ? editor.getValue() : '';
+  const frame = document.getElementById('htmlFrame');
+  frame.srcdoc = code;
+}
+
+async function runCode(){
+  const code = editor ? editor.getValue() : '';
+  const stdin = document.getElementById('stdinInput').value;
+  const outEl = document.getElementById('outputArea');
+
+  if(currentLang === 'html'){
+    renderHtml();
+    document.getElementById('htmlPreview').style.display = 'flex';
+    outEl.innerHTML = '<span style="color:#4ec9b0;">// HTML rendered in preview panel →</span>';
+    return;
+  }
+
+  outEl.innerHTML = '<span style="color:#569cd6;">⏳ Running...</span>';
+
+  try {
+    const resp = await fetch('/api/run_code',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({language: currentLang, code, stdin})
+    });
+    const data = await resp.json();
+
+    if(data.error){
+      outEl.innerHTML = `<span style="color:#f44747;">${escHtml(data.error)}</span>`;
+    } else {
+      const out = data.output || '(no output)';
+      outEl.innerHTML = `<span style="color:#4ec9b0;">✓ Execution complete</span>\n<span style="color:#d4d4d4;">${escHtml(out)}</span>`;
+    }
+  } catch(e){
+    outEl.innerHTML = `<span style="color:#f44747;">Network error: ${e.message}</span>`;
+  }
+}
+
+function escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+{% endblock %}

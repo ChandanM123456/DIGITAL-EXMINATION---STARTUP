@@ -1,0 +1,23 @@
+{% extends "institute/dashboard.html" %}
+{% block page_title %}Exams{% endblock %}
+{% block breadcrumb %}Exams{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><span class="card-title">All Exams</span></div>
+  {% for e in exams %}
+  <div class="exam-card">
+    <div class="exam-info">
+      <div class="exam-title">{{ e.title }}</div>
+      <div class="exam-meta">
+        <span><i class="fas fa-book"></i> {{ e.subject }}</span>
+        <span><i class="fas fa-users"></i> Class {{ e.class }}</span>
+        <span><i class="fas fa-chalkboard-teacher"></i> {{ e.teacher_name }}</span>
+        <span><i class="fas fa-calendar"></i> {{ e.exam_date }} {{ e.exam_time }}</span>
+        <span><i class="fas fa-clock"></i> {{ e.duration }} min</span>
+      </div>
+    </div>
+    <span class="badge badge-blue">{{ e.exam_date }}</span>
+  </div>
+  {% else %}<p style="color:#718096;padding:20px 0;">No exams yet.</p>{% endfor %}
+</div>
+{% endblock %}

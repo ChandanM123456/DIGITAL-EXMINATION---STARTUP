@@ -1,0 +1,88 @@
+{% extends "student/dashboard.html" %}
+{% block page_title %}My Results{% endblock %}
+{% block breadcrumb %}Results{% endblock %}
+{% block content %}
+
+<!-- Summary KPIs -->
+{% set total_exams = results|length %}
+{% set passed_count = results|selectattr('status','equalto','Pass')|list|length %}
+{% set total_score = namespace(val=0) %}
+{% set total_max = namespace(val=0) %}
+{% for r in results %}{% set total_score.val = total_score.val + r.score %}{% set total_max.val = total_max.val + r.total %}{% endfor %}
+{% set avg_pct = ((total_score.val / total_max.val) * 100)|round|int if total_max.val > 0 else 0 %}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px;">
+  <div class="kpi">
+    <div class="kpi-icon blue"><i class="fas fa-file-alt"></i></div>
+    <div><div class="kpi-val">{{ total_exams }}</div><div class="kpi-lbl">Exams Taken</div></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon green"><i class="fas fa-check-circle"></i></div>
+    <div><div class="kpi-val">{{ passed_count }}</div><div class="kpi-lbl">Passed</div></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon red"><i class="fas fa-times-circle"></i></div>
+    <div><div class="kpi-val">{{ total_exams - passed_count }}</div><div class="kpi-lbl">Failed</div></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon purple"><i class="fas fa-percentage"></i></div>
+    <div><div class="kpi-val">{{ avg_pct }}%</div><div class="kpi-lbl">Average Score</div></div>
+  </div>
+</div>
+
+{% if results %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📊 All Exam Results</span>
+  </div>
+
+  {% for r in results %}
+  {% set pct = ((r.score / r.total) * 100)|round|int if r.total else 0 %}
+  <div style="padding:16px 0;border-bottom:1px solid #f0f4f8;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div style="flex:1;min-width:200px;">
+      <div style="font-weight:700;font-size:.95rem;color:#1a202c;">{{ r.exam_title }}</div>
+      <div style="font-size:.75rem;color:#718096;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap;">
+        <span><i class="fas fa-book"></i> {{ r.subject }}</span>
+        <span><i class="fas fa-users"></i> Class {{ r.class }}</span>
+        <span><i class="fas fa-calendar"></i> {{ r.submitted_at[:10] }}</span>
+      </div>
+    </div>
+
+    <!-- Score bar -->
+    <div style="flex:0 0 180px;">
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:#718096;margin-bottom:4px;">
+        <span>{{ r.score }}/{{ r.total }}</span>
+        <span>{{ pct }}%</span>
+      </div>
+      <div style="background:#e2e8f0;border-radius:6px;height:8px;overflow:hidden;">
+        <div style="width:{{ pct }}%;height:100%;background:
+          {% if pct >= 75 %}#38a169{% elif pct >= 50 %}#dd6b20{% else %}#e53e3e{% endif %};
+          border-radius:6px;"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;">
+      {% if r.status == 'Pass' %}
+      <span class="badge badge-green" style="font-size:.85rem;padding:5px 14px;">✅ Pass</span>
+      {% else %}
+      <span class="badge badge-red" style="font-size:.85rem;padding:5px 14px;">❌ Fail</span>
+      {% endif %}
+      <a href="/student/exam/{{ r.exam_id }}/result" class="btn btn-sm btn-outline">
+        <i class="fas fa-eye"></i> View
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card" style="text-align:center;padding:60px;">
+  <i class="fas fa-clipboard-list" style="font-size:4rem;color:#e2e8f0;"></i>
+  <h3 style="color:#718096;margin-top:16px;">No results yet</h3>
+  <p style="color:#a0aec0;margin-top:8px;">Take an exam to see your results here.</p>
+  <a href="/student/exams" class="btn btn-primary" style="margin-top:16px;">
+    <i class="fas fa-file-alt"></i> View Available Exams
+  </a>
+</div>
+{% endif %}
+{% endblock %}

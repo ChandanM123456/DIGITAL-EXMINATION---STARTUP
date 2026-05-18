@@ -1,0 +1,26 @@
+{% extends "teacher/dashboard.html" %}
+{% block page_title %}Results{% endblock %}
+{% block breadcrumb %}Results{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><span class="card-title">All Results — My Exams</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Student</th><th>Exam</th><th>Class</th><th>Score</th><th>%</th><th>Status</th><th>Submitted</th></tr></thead>
+      <tbody>
+      {% for r in results %}
+      <tr>
+        <td><b>{{ r.student_name }}</b></td>
+        <td>{{ r.exam_title }}</td>
+        <td>{{ r.class }}</td>
+        <td>{{ r.score }}/{{ r.total }}</td>
+        <td>{{ ((r.score/r.total)*100)|round|int if r.total else 0 }}%</td>
+        <td>{% if r.status=='Pass' %}<span class="badge badge-green">Pass</span>{% else %}<span class="badge badge-red">Fail</span>{% endif %}</td>
+        <td style="font-size:.78rem;color:#718096;">{{ r.submitted_at[:16] }}</td>
+      </tr>
+      {% else %}<tr><td colspan="7" style="text-align:center;color:#718096;padding:20px;">No results yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
